@@ -42,6 +42,20 @@ services:
     secrets: 
       - database_password
 
+  # Purge chaque nuit à 4 h : directus_activity > 30 jours,
+  # registration_log (journal des actions) > 6 semaines.
+  cron-purger:
+    build:
+      context: .
+      dockerfile: dockerfile_cron
+    restart: always
+    volumes:
+      - ./scripts/purge_directus_activity_secure.sh:/usr/local/bin/purge_directus_activity_secure.sh
+      - ./scripts/cronjob:/etc/cronjob
+      - ./secrets/database_password.txt:/run/secrets/database_password:ro
+    depends_on:
+      - database
+
   directus:
     build: ./directus 
     restart: always
@@ -50,6 +64,7 @@ services:
     volumes:
       - ./directus/uploads:/directus/uploads
       - ./extensions:/directus/extensions
+      - ./migrations:/directus/migrations
       - ./templates:/directus/templates
     depends_on:
       database:
