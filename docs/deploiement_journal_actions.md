@@ -14,7 +14,7 @@ Moment conseillé : le soir ou le week-end.
 | `migrations/20261116Z-registration-log.js` | Crée la table `registration_log` et donne aux enseignants (teacher et super_teacher) le droit de la lire, pour leur lycée seulement. |
 | `migrations/20261117Z-registration-log-activities.js` | Ajoute le nombre d'élèves inscrits et un index pour la purge. |
 | `extensions/monas-registration-log/` | Le programme qui écrit le journal à chaque action. |
-| `compose.yml` | Nouveau volume `./migrations:/directus/migrations` et nouveau service `cron-purger`. |
+| `compose.yml` | Nouveau volume `./migrations:/directus/migrations`, nouveau service `cron-purger`, et healthchecks corrigés de `directus` et `caddy` (ils étaient toujours « unhealthy »). |
 | `dockerfile_cron`, `scripts/cronjob`, `scripts/purge_directus_activity_secure.sh` | Purge chaque nuit à 4 h : `directus_activity` au-delà de 30 jours, `registration_log` au-delà de 42 jours. |
 | Champ `allow_log_details` de `school` | Montre ou cache aux enseignants les détails de l'appareil. **À créer à la main** (étape 4). |
 
@@ -30,6 +30,8 @@ Sur le serveur, dans le dossier `monaslycee_docker` :
 
 ```bash
 git branch --show-current          # attendu : prod
+git status --short                 # attendu : rien (sinon git pull peut échouer)
+uname -m                           # attendu : x86_64 (cron-purger télécharge supercronic pour amd64)
 grep -nE "build|image:|DB_DATABASE|DB_USER|PUBLIC_URL" compose.yml directus/Dockerfile
 docker compose exec -T database psql -U directus -d directus -c "SELECT id, name FROM directus_roles;"
 ```
@@ -52,6 +54,16 @@ docker compose exec -T database psql -U directus -d directus -c "SELECT name, st
 
 Un Flow qui crée ou supprime des activités **en se connectant avec un compte utilisateur** serait journalisé au nom de ce compte. Les Flows sans utilisateur (suppression des comptes inactifs, par exemple) sont ignorés.
 
+Enfin, regardez ce que la première purge va supprimer dans `directus_activity` :
+
+```bash
+docker compose exec -T database psql -U directus -d directus -c \
+  "SELECT count(*) AS a_purger, min(timestamp) AS plus_ancien
+     FROM directus_activity WHERE timestamp < NOW() - INTERVAL '30 days';"
+```
+
+Si cette purge n'a jamais tourné sur ce serveur, le nombre peut être élevé : la première nuit supprime toutes ces lignes, **et les révisions qui en dépendent** (`directus_revisions`). La sauvegarde de l'étape 2.2 les conserve.
+
 ---
 
 ## Étape 1 : sur le Mac, envoyer les fichiers sur GitHub
@@ -61,7 +73,7 @@ cd "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Documents/Programmation/S
 git status
 ```
 
-> `data/`, `caddy/data/` et `caddy/config/` ne sont pas ignorés par git. N'utilisez **jamais** `git add .` : ajoutez les fichiers un par un.
+> `data/`, `caddy/data/` et `caddy/config/` sont désormais ignorés par git. Par prudence, ajoutez quand même les fichiers un par un plutôt qu'avec `git add .`.
 
 ```bash
 git switch main
@@ -117,7 +129,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-`directus` et `cron-purger` doivent être « Up », et non « Restarting ».
+`directus` et `cron-purger` doivent être « Up », et non « Restarting ». Après une minute environ, `directus` et `caddy` doivent afficher « (healthy) ».
 
 **3.2** Les migrations sont appliquées, et l'extension ne signale pas d'erreur :
 
@@ -163,7 +175,7 @@ docker compose exec cron-purger /usr/local/bin/purge_directus_activity_secure.sh
 
 Attendu, à la fin : `registration_log : 0 ligne(s) de plus de 42 jours supprimée(s)`.
 
-Le lendemain, vérifiez que la purge de 4 h a tourné :
+Le lendemain, vérifiez que la purge a tourné. Le conteneur est à l'heure UTC : « 4 h » correspond à 5 h à Paris en hiver et à 6 h en été.
 
 ```bash
 docker compose exec cron-purger tail -5 /var/log/purge_directus_activity.log
