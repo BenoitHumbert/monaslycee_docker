@@ -1,3 +1,9 @@
 /compose.override.yml
 
 secrets/*
+
+# Données locales et runtime (jamais dans git)
+data/
+caddy/data/
+caddy/config/
+.DS_Store

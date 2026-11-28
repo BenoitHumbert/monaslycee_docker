@@ -1,0 +1,16 @@
+{
+  "name": "directus-extension-monas-registration-log",
+  "description": "Journal des actions MonAS Lycée (traçabilité juridique)",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "directus:extension": {
+    "type": "hook",
+    "path": "index.js",
+    "source": "index.js",
+    "host": ">=11.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  }
+}
