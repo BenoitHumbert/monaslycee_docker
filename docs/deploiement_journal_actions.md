@@ -30,11 +30,16 @@ Sur le serveur, dans le dossier `monaslycee_docker` :
 
 ```bash
 git branch --show-current          # attendu : prod
-git status --short                 # attendu : rien (sinon git pull peut échouer)
+git status --short                 # attendu : seulement « M secrets/… » (les vrais secrets du serveur)
 uname -m                           # attendu : x86_64 (cron-purger télécharge supercronic pour amd64)
 grep -nE "build|image:|DB_DATABASE|DB_USER|PUBLIC_URL" compose.yml directus/Dockerfile
 docker compose exec -T database psql -U directus -d directus -c "SELECT id, name FROM directus_roles;"
 ```
+
+> **Secrets du serveur.** Dans git, les fichiers `secrets/*.txt` contiennent de faux secrets ; les vrais ont été écrits directement sur le serveur. C'est pourquoi `git status` les affiche comme modifiés : c'est normal, et `git pull` les conserve tant qu'aucun commit ne touche `secrets/`.
+> Sur le serveur, ne lancez **jamais** `git checkout .`, `git restore`, `git reset --hard` ou `git stash` : ces commandes remettraient les faux secrets, et Directus ne pourrait plus se connecter à la base.
+>
+> Si `git status` affiche d'autres fichiers modifiés, arrêtez-vous et regardez-les (`git diff <fichier>`) avant de continuer.
 
 Les identifiants des rôles doivent être ceux écrits dans `extensions/monas-registration-log/lib.js` (`ROLE_IDS`) et dans `migrations/20261116Z-registration-log.js` (`TEACHER_ROLES`) :
 
@@ -106,7 +111,7 @@ Le fichier doit peser plusieurs Mo. S'il fait 0 octet, arrêtez-vous.
 **2.3** Récupérez les nouveaux fichiers :
 
 ```bash
-git status        # doit afficher « On branch prod »
+git status        # doit afficher « On branch prod », et seulement secrets/ comme modifié
 git pull
 ls extensions/monas-registration-log migrations scripts
 ```
