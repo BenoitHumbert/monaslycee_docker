@@ -76,6 +76,10 @@ services:
       # CORS_ORIGIN: '*'
       CORS_ORIGIN: 'https://monaslyceeoffice.bhdev.org,https://unsubscribemonaslycee.bhdev.org,https://monaslyceeresetpassword.bhdev.org'
       WEBSOCKETS_ENABLED: 'true'
+
+      # Extension monas-notifications (voir secrets en bas du fichier)
+      FIREBASE_KEY_PATH: '/run/secrets/firebase_service_account'
+
       LOG_LEVEL: 'error'
 
       EMAIL_TRANSPORT: 'smtp'
@@ -106,6 +110,7 @@ services:
       - directus_secret
       - directus_admin_password
       - email_smtp_password
+      - firebase_service_account
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8055/server/ping"]
       interval: 30s
@@ -122,6 +127,9 @@ secrets:
     file: ./secrets/directus_admin_password.txt
   email_smtp_password : 
     file : ./secrets/email_smtp_password.txt
+  # Clé Firebase : gardée HORS du dépôt, montée en lecture seule.
+  firebase_service_account:
+    file: /etc/monas/firebase-lycee.json
 
 # volumes:
 #   redis_data:
