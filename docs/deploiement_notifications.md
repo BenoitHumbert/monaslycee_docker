@@ -7,7 +7,7 @@ Moment conseillé : pendant les vacances, ou le soir.
 
 **Ordre à respecter : serveur, puis backoffice, puis app mobile.**
 
-Les commandes du serveur sont prévues pour une connexion en `root`. Le dossier du projet appartient à `monaslyceeuser` : seul `git` est lancé à son nom.
+Connectez-vous avec `monaslyceeuser`, puis passez en `root` avec `sudo -s` : les commandes du serveur sont prévues pour `root`. Le dossier du projet appartient à `monaslyceeuser` : seul `git` est lancé à son nom.
 
 > Dans Git, les fichiers `secrets/*.txt` contiennent de faux secrets ; les vrais ont été écrits directement sur le serveur. Sur le serveur, ne lancez **jamais** `git checkout .`, `git restore`, `git reset --hard` ou `git stash`.
 
@@ -68,14 +68,14 @@ Utilisez une clé réservée à la production, différente de celle du Mac : cha
 
 **2.1** Google Cloud, projet du lycée : **IAM et administration > Comptes de service > `monas-notifications` > Clés > Ajouter une clé > Créer une clé > JSON**.
 
-**2.2** Renommez le fichier téléchargé `firebase-lycee.json`, puis déposez-le avec Cyberduck dans `/root`.
+**2.2** Renommez le fichier téléchargé `firebase-lycee.json`, puis déposez-le avec Cyberduck dans `/home/monaslyceeuser`.
 
 **2.3** Sur le serveur, rangez-le, puis effacez la copie :
 
 ```bash
 install -d -m 700 /etc/monas &&
-install -o 1000 -g 1000 -m 400 /root/firebase-lycee.json /etc/monas/firebase-lycee.json &&
-rm /root/firebase-lycee.json
+install -o 1000 -g 1000 -m 400 /home/monaslyceeuser/firebase-lycee.json /etc/monas/firebase-lycee.json &&
+rm /home/monaslyceeuser/firebase-lycee.json
 ls -ln /etc/monas/
 ```
 

@@ -60,7 +60,8 @@ services:
     build: ./directus 
     restart: always
     ports:
-      - 8055:8055
+      # Joignable depuis le serveur seulement : le public passe par Caddy (HTTPS).
+      - 127.0.0.1:8055:8055
     volumes:
       - ./directus/uploads:/directus/uploads
       - ./extensions:/directus/extensions
